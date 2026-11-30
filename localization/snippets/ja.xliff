@@ -28,7 +28,7 @@
 <unit id="Genetics#1"><segment><source>Genetics</source><target>遺伝学</target></segment></unit>
 <unit id="tab and its parent and children in the#1"><segment><source>tab and its parent and children in the</source><target>タブでその対立遺伝子を、</target></segment></unit>
 <unit id="Ancestry#1"><segment><source>Ancestry</source><target>祖先</target></segment></unit>
-<unit id="tab. The charts below the island show the population, the available food and the share of each allele over time. With#1"><segment><source>tab. The charts below the island show the population, the available food and the share of each allele over time. With</source><target>タブで親と子を確認できます。島の下のグラフには、個体数、利用可能な餌、各対立遺伝子の割合の推移が表示されます。</target></segment></unit>
+<unit id="tab. The charts in the Graphs view show the population, the available food and the share of each allele over time. With#1"><segment><source>tab. The charts in the Graphs view show the population, the available food and the share of each allele over time. With</source><target>タブで親と子を確認できます。「グラフ」表示のグラフには、個体数、利用可能な餌、各対立遺伝子の割合の推移が表示されます。</target></segment></unit>
 <unit id="New#1"><segment><source>New</source><target>新規</target></segment></unit>
 <unit id="you can start a simulation with different settings.#1"><segment><source>you can start a simulation with different settings.</source><target>で、別の設定のシミュレーションを開始できます。</target></segment></unit>
 <unit id="Tasks#1"><segment><source>Tasks</source><target>課題</target></segment></unit>

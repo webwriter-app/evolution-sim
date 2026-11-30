@@ -8,14 +8,8 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "Agent-based simulation of evolution: agents search for food, reproduce and\npass on mutating genes. The widget renders the simulated world, lets users\ninspect individual agents and their ancestry, and charts the population and\ngene distribution over time.\n\n### Agent behavior\n\nAn agent's behavior is determined by its phenotype. From the phenotype, the\nagent's strategy, behaviors and actions are derived. The agent's strategy is\nthe top level of an agent's behavioral pyramid. It consists of a set of\nstates and transitions between those states. Each state holds a behavior,\nwhich is executed each tick as long as the agent is in that state. The\ntransitions are based on the agent's inner and perceived external state. A\nbehavior is a composition of actions and simple logic, based on the agent's\ninner and perceived external state. An action is the most basic unit of\nbehavior.\n\n### Signals\n\nOther widgets in the document can read these through `signals`:\n- `population` (number): the number of agents in the current tick.\n- `history` (table `{columns, rows}`): one row per recorded tick with\n  `tick`, `population`, `food_sources`, `available_food_sources` and the\n  mean allele of each gene (`mean_vision_range`, `mean_energy_capacity`;\n  an empty cell when nobody is alive). A chart can take it with `data-from`.\n  The history starts again with every new or reset simulation.\n\n### Import and export\n\n- Export `text/csv`: the history table above. It is a snapshot of the running\n  simulation and is not stored in the document.\n- Export and import `.json`: the configuration in the format of the data\n  block (`{\"configuration\": {...}}`). Import checks the whole file and starts\n  a new simulation with it; the file is rejected if values are out of range.",
+          "description": "Agent-based simulation of natural selection: creatures on a grid search for\nfood, reproduce asexually and pass two mutating genes (vision range, energy\ncapacity) to their children. Learners run, step and reset it, place or\nremove creatures and food, inspect a creature's genes and ancestry, and\nchart the population, food and allele shares. It has no attributes and no\nauthored content: configure it only through its data block, and put the\nscenario and tasks around it as text and task widgets.",
           "name": "WebwriterEvolutionSim",
-          "cssParts": [
-            {
-              "description": "The container with the simulation world.",
-              "name": "simulation"
-            }
-          ],
           "members": [
             {
               "kind": "field",
@@ -71,47 +65,18 @@
             },
             {
               "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "readonly": true,
-              "default": "new Permissions(this)"
-            },
-            {
-              "kind": "field",
-              "name": "#data",
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "field",
               "name": "signals",
               "type": {
                 "text": "object"
               },
               "readonly": true,
-              "default": "{ population: computed(() => this.simulationStore.currentActiveSimulationData.get()?.snapshot.agents.length ?? 0), history: computed(() => createHistoryTable(Array.from(this.simulationStore.simulationHistory))), }"
-            },
-            {
-              "kind": "field",
-              "name": "lastInitializedInitOptions",
-              "type": {
-                "text": "SimulationInitOptions | null"
-              },
-              "privacy": "private",
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "isNewSimulationDialogOpen",
-              "type": {
-                "text": "boolean"
-              },
-              "privacy": "private",
-              "default": "false"
+              "default": "{ population: computed(() => this.simulationStore.currentActiveSimulationData.get()?.snapshot.agents.length ?? 0), history: computed(() => createHistoryTable(Array.from(this.simulationStore.simulationHistory))), }",
+              "description": "The published signals, as `static signals` declares them."
             },
             {
               "kind": "method",
-              "name": "configureSimulation"
+              "name": "configureSimulation",
+              "description": "Opens the configuration dialog, in editing mode only (the editor's \"Configure simulation\" action)."
             },
             {
               "kind": "method",
@@ -123,58 +88,18 @@
                     "text": "File"
                   }
                 }
-              ]
+              ],
+              "description": "Reads a `.json` file in the format of the data block\n(`{\"configuration\": {...}}`) and returns a function that stores it in the\ndata block. Throws if the file is not a complete configuration with values\nin range."
             },
             {
               "kind": "method",
-              "name": "exportConfiguration"
+              "name": "exportConfiguration",
+              "description": "Returns the current configuration as the file `evolution-simulation.json` (`{\"configuration\": {...}}`)."
             },
             {
               "kind": "method",
-              "name": "exportHistoryCsv"
-            },
-            {
-              "kind": "field",
-              "name": "simulationConfiguration",
-              "type": {
-                "text": "SimulationConfiguration"
-              },
-              "privacy": "private",
-              "readonly": true
-            },
-            {
-              "kind": "method",
-              "name": "saveConfiguration",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "configuration",
-                  "type": {
-                    "text": "SimulationConfiguration"
-                  }
-                }
-              ]
-            },
-            {
-              "kind": "method",
-              "name": "getSimulationInitOptions",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "SimulationInitOptions"
-                }
-              }
-            },
-            {
-              "kind": "method",
-              "name": "initializeSimulationFromConfiguration",
-              "privacy": "private",
-              "parameters": [
-                {
-                  "name": "{ force = false }",
-                  "default": "{}"
-                }
-              ]
+              "name": "exportHistoryCsv",
+              "description": "Returns the history table of the current simulation as the file `evolution-history.csv`."
             }
           ],
           "events": [
@@ -182,7 +107,7 @@
               "type": {
                 "text": "CustomEvent<SimulationConfiguration>"
               },
-              "description": "Fired when the configuration is changed in the options panel or when a new simulation is created. `detail` holds the new configuration.",
+              "description": "Fired when the configuration is changed in the configuration dialog or when a new simulation is created with **New**. `detail` holds the new configuration.",
               "name": "configuration-change"
             }
           ],
@@ -190,6 +115,204 @@
             "name": "LitElementWw",
             "package": "@webwriter/lit"
           },
+          "signals": [
+            {
+              "name": "population",
+              "shape": "number",
+              "description": "Number of creatures alive in the current tick; 0 before the simulation has started. Not stored in the document."
+            },
+            {
+              "name": "history",
+              "shape": "table",
+              "description": "The run so far: one row for the start, each tick, and each creature or\nfood source that a learner places or removes (with the same tick), in\nthe columns `tick`, `population`, `food_sources`,\n`available_food_sources` (ready to eat), `mean_vision_range` and\n`mean_energy_capacity` (null while no creature is alive). It starts again\nwith every new or reset simulation and is not stored in the document;\nthe `text/csv` export holds the same table."
+            }
+          ],
+          "dataBlocks": [
+            {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": "https://cdn.jsdelivr.net/npm/@webwriter/evolution-sim@2/schemas/configuration.schema.json",
+                "title": "Evolution simulation configuration",
+                "description": "The configuration of a <webwriter-evolution-sim>: the starting world, the mutation rate, which values learners may change, and which charts exist. The .json import and export use the same format. Write configuration with initOptions and graphs: without one of them the widget ignores the block and uses its defaults (seed \"\", 50 × 25 tiles, 5 creatures, 20 food sources, mutation rate 0.3, nothing locked, all charts on); a missing initOptions entry takes its default and is unlocked. The widget does not range-check the block (a count above the number of tiles stops the simulation from starting); the .json import rejects a file that breaks this schema. The configuration dialog in editing mode and the learners' New dialog write the block.",
+                "type": "object",
+                "required": [
+                  "configuration"
+                ],
+                "properties": {
+                  "configuration": {
+                    "description": "The simulation settings.",
+                    "type": "object",
+                    "required": [
+                      "initOptions",
+                      "graphs"
+                    ],
+                    "properties": {
+                      "initOptions": {
+                        "description": "The values a new simulation starts from. The starting world (where creatures and food stand) depends only on seed, worldSize, initialAgentsAmount and initialFoodSourcesAmount: every learner, reload and widget with the same four values starts from the same world, and Reset returns to it and, without learner input, replays the same run. To give a class one shared world, lock these four.",
+                        "type": "object",
+                        "required": [
+                          "seed",
+                          "worldSize",
+                          "initialAgentsAmount",
+                          "initialFoodSourcesAmount"
+                        ],
+                        "properties": {
+                          "seed": {
+                            "description": "Seed of the random numbers for the starting world and the run.",
+                            "type": "object",
+                            "required": [
+                              "locked",
+                              "value"
+                            ],
+                            "properties": {
+                              "locked": {
+                                "$ref": "#/$defs/locked"
+                              },
+                              "value": {
+                                "description": "Any string; \"\" is a fixed seed too.",
+                                "type": "string",
+                                "examples": [
+                                  "island"
+                                ]
+                              }
+                            }
+                          },
+                          "worldSize": {
+                            "description": "Size of the grid in tiles.",
+                            "type": "object",
+                            "required": [
+                              "locked",
+                              "value"
+                            ],
+                            "properties": {
+                              "locked": {
+                                "$ref": "#/$defs/locked"
+                              },
+                              "value": {
+                                "description": "Width and height in tiles.",
+                                "type": "object",
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "description": "Width in tiles.",
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "y": {
+                                    "description": "Height in tiles.",
+                                    "type": "integer",
+                                    "minimum": 1
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "initialAgentsAmount": {
+                            "description": "Creatures at the start, each on its own random tile.",
+                            "type": "object",
+                            "required": [
+                              "locked",
+                              "value"
+                            ],
+                            "properties": {
+                              "locked": {
+                                "$ref": "#/$defs/locked"
+                              },
+                              "value": {
+                                "description": "From 0 to the number of tiles, worldSize x × y.",
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            }
+                          },
+                          "initialFoodSourcesAmount": {
+                            "description": "Food sources at the start, each on its own random tile (a creature may share it).",
+                            "type": "object",
+                            "required": [
+                              "locked",
+                              "value"
+                            ],
+                            "properties": {
+                              "locked": {
+                                "$ref": "#/$defs/locked"
+                              },
+                              "value": {
+                                "description": "From 0 to the number of tiles, worldSize x × y.",
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            }
+                          },
+                          "mutationRate": {
+                            "description": "Optional; 0.3 when left out. Unless locked, learners can change it during the run without a reset; Reset restores this value.",
+                            "type": "object",
+                            "required": [
+                              "locked",
+                              "value"
+                            ],
+                            "properties": {
+                              "locked": {
+                                "$ref": "#/$defs/locked"
+                              },
+                              "value": {
+                                "description": "Probability from 0 to 1 that each gene of a child changes by +1 or -1 against its parent's allele: 0 makes every child an exact copy.",
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "graphs": {
+                        "description": "The Graphs view and its charts. Write all five keys: a missing one counts as false (the .json import rejects it).",
+                        "type": "object",
+                        "required": [
+                          "enabled",
+                          "showPopulationGraph",
+                          "showFoodAvailabilityGraph",
+                          "showAlleleShareGraph",
+                          "showAlleleHistoricShareGraph"
+                        ],
+                        "properties": {
+                          "enabled": {
+                            "description": "Whether there is a Graphs view at all, reached with the Simulation / Graphs switch. When false, the other keys have no effect.",
+                            "type": "boolean"
+                          },
+                          "showPopulationGraph": {
+                            "description": "The chart \"Population development\": number of creatures per tick.",
+                            "type": "boolean"
+                          },
+                          "showFoodAvailabilityGraph": {
+                            "description": "The chart \"Food availability\": share of food sources ready to eat per tick.",
+                            "type": "boolean"
+                          },
+                          "showAlleleHistoricShareGraph": {
+                            "description": "The chart \"Gene distribution over time\": the share (0 to 1) of living creatures with each allele of one gene, as lines over the ticks. Learners pick the gene in the chart's Gene menu (Vision Range first, or Energy Capacity); it never shows both at once.",
+                            "type": "boolean"
+                          },
+                          "showAlleleShareGraph": {
+                            "description": "The chart \"Current gene distribution\": the same shares for the current tick, as bars, with its own Gene menu.",
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "$defs": {
+                  "locked": {
+                    "description": "Each value has its own lock. true disables this value in the learners' New dialog, where it stays visible; for mutationRate it also disables the mutation-rate control during the run. Locks do not affect Reset or the tools that place and remove creatures and food.",
+                    "type": "boolean"
+                  }
+                }
+              },
+              "description": "The starting world, the mutation rate, the values learners may change, and the charts."
+            }
+          ],
           "tagName": "webwriter-evolution-sim",
           "customElement": true
         }

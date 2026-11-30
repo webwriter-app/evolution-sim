@@ -1,6 +1,6 @@
 {
   "name": "@webwriter/evolution-sim",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "Explore evolution and natural selection through interactive simulations.",
   "keywords": [
     "webwriter-widget",
@@ -163,6 +163,7 @@
       "default": "./dist/widgets/webwriter-evolution-sim.*"
     },
     "./snippets/island-evolution.html": "./snippets/island-evolution.html",
+    "./schemas/*": "./schemas/*",
     "./icon": "./icon.svg",
     "./preview": "./assets/preview.mp4",
     "./preview/de": "./assets/preview-de.mp4",
