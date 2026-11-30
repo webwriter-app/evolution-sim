@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Evolution Sim (`@webwriter/evolution-sim@2.1.2`)
-[License: MIT](LICENSE) · Version 2.1.2 · `npm install @webwriter/evolution-sim`
+# Evolution Sim (`@webwriter/evolution-sim@2.2.0`)
+[License: MIT](LICENSE) · Version 2.2.0 · `npm install @webwriter/evolution-sim`
 
 Explore evolution and natural selection through interactive simulations.
 <!-- webwriter:metadata:end -->
