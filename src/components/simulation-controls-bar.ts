@@ -128,10 +128,20 @@ export class SimulationControlsBar extends LitElementWw {
                 (e.target as SlRadioGroup).value as SimulationViewMode,
               )}
           >
-            <sl-radio-button value="simulation">
+            <!-- The group syncs its buttons only once sl-radio-button is defined globally, which a scoped
+              registration never does, so each button gets its checked state and size here. -->
+            <sl-radio-button
+              value="simulation"
+              size="small"
+              .checked=${this.mode === "simulation"}
+            >
               ${this.msg("Simulation")}
             </sl-radio-button>
-            <sl-radio-button value="graphs">${this.msg("Graphs")}</sl-radio-button>
+            <sl-radio-button
+              value="graphs"
+              size="small"
+              .checked=${this.mode === "graphs"}
+            >${this.msg("Graphs")}</sl-radio-button>
           </sl-radio-group>
         `,
       )}

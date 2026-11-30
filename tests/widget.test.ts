@@ -2,9 +2,11 @@
 import "mocha/mocha.js";
 import { assert } from "chai";
 import { getMochaConfig } from "@webwriter/build/test";
+import { hasShape } from "@webwriter/widget";
 import "../src/widgets/webwriter-evolution-sim";
 import snippet from "../snippets/island-evolution.html";
 import configurationFixture from "./fixtures/configuration.json";
+import { parseConfigurationFile } from "../src/model/configuration-file";
 import { dataBlockOf, deepQuery, setEditMode, until } from "./helpers";
 
 mocha.setup(getMochaConfig());
@@ -86,6 +88,40 @@ describe("<webwriter-evolution-sim>", function () {
       assert.isNotNull(runView().configuration.initOptions, "configuration without initOptions was used");
     });
 
+    it("a required initOptions entry that is missing takes its default", async function () {
+      const next = JSON.parse(dataBlock().textContent!);
+      next.configuration.initOptions.worldSize.value = { x: 30, y: 20 };
+      dataBlock().textContent = JSON.stringify(next);
+      await until("changed world", () => store().currentActiveSimulationData.get().metadata.worldSize.x === 30);
+      delete next.configuration.initOptions.seed;
+      delete next.configuration.initOptions.worldSize;
+      dataBlock().textContent = JSON.stringify(next);
+      await until("default world", () => store().currentActiveSimulationData.get().metadata.worldSize.x === 50);
+      assert.equal(runView().configuration.initOptions.seed.value, "");
+      assert.equal(runView().configuration.initOptions.initialFoodSourcesAmount.value, 25, "the other entries are kept");
+    });
+
+    it("the configuration dialog shows a missing chart key as off, like the run view", async function () {
+      const next = JSON.parse(dataBlock().textContent!);
+      delete next.configuration.graphs.showFoodAvailabilityGraph;
+      dataBlock().textContent = JSON.stringify(next);
+      setEditMode(widget, true);
+      const aside = await until("aside", () => root().querySelector("simulation-pre-configuration-aside") as any);
+      await until("configuration without the key", () => !Object.hasOwn(aside.configuration.graphs, "showFoodAvailabilityGraph"));
+      await aside.updateComplete;
+      const switches = [...aside.shadowRoot.querySelectorAll("sl-switch")].slice(-5) as any[];
+      assert.deepEqual(switches.map((toggle) => toggle.checked), [true, true, false, true, true]);
+      aside.toggleGraphOption("showPopulationGraph");
+      await until("stored graphs", () => JSON.parse(dataBlock().textContent!).configuration.graphs.showPopulationGraph === false);
+      assert.deepEqual(JSON.parse(dataBlock().textContent!).configuration.graphs, {
+        enabled: true,
+        showPopulationGraph: false,
+        showFoodAvailabilityGraph: false,
+        showAlleleShareGraph: true,
+        showAlleleHistoricShareGraph: true,
+      });
+    });
+
     it("saving a configuration writes one data block in the old format", async function () {
       setEditMode(widget, true);
       const aside = await until("aside", () => root().querySelector("simulation-pre-configuration-aside"));
@@ -121,6 +157,19 @@ describe("<webwriter-evolution-sim>", function () {
       await until("one step", () => store().currentActiveSimulationData.get().snapshot.tick === paused + 1);
       buttonLabelled("Reset")!.click();
       await until("reset", () => store().simulationStatus.get() === "ready" && store().currentActiveSimulationData.get().snapshot.tick === 0);
+    });
+
+    it("the Simulation / Graphs switch marks the current view", async function () {
+      const radios = () => [...controls().shadowRoot.querySelectorAll("sl-radio-button")] as any[];
+      await until("checked simulation view", () => radios()[0]?.checked);
+      assert.isFalse(radios()[1].checked);
+      assert.deepEqual(radios().map((radio) => radio.size), ["small", "small"]);
+      radios()[1].click();
+      await until("graphs view", () => runView().mode === "graphs");
+      await controls().updateComplete;
+      assert.deepEqual(radios().map((radio) => radio.checked), [false, true]);
+      runView().mode = "simulation";
+      await until("checked simulation view again", () => radios()[0].checked && !radios()[1].checked);
     });
 
     it("Escape cancels the manual tool", function () {
@@ -250,6 +299,14 @@ describe("<webwriter-evolution-sim>", function () {
       assert.equal(history.get().rows.at(-1)[0], store().currentActiveSimulationData.get().snapshot.tick);
     });
 
+    it("static signals declare every published signal with the shape of its value", function () {
+      const declared: Record<string, { shape: string }> = widget.constructor.signals;
+      assert.sameMembers(Object.keys(declared), Object.keys(widget.signals));
+      for (const [name, { shape }] of Object.entries(declared)) {
+        assert.isTrue(hasShape(shape, widget.signals[name].get()), `${name} is a ${shape}`);
+      }
+    });
+
     it("exports the history as CSV", async function () {
       await store().runNextTick();
       const exported: File = widget.exportHistoryCsv();
@@ -330,6 +387,53 @@ describe("<webwriter-evolution-sim>", function () {
       widget.removeAttribute("lang");
       await until("source again", () => population.chartOptions.scales.y.title.text === "Agents");
     });
+  });
+});
+
+describe("island-evolution snippet", function () {
+  const content = () => {
+    const template = document.createElement("template");
+    template.innerHTML = snippet;
+    return template.content;
+  };
+
+  it("holds no editor artifacts", function () {
+    const elements = [...content().querySelectorAll("*")];
+    const marked = elements.filter((element) =>
+      [...element.classList].some((name) => /^ww-(widget$|v\d|pkg-)/.test(name))
+      || element.getAttribute("contenteditable") === ""
+      || element.getAttribute("tabindex") === "-1");
+    assert.isEmpty(marked.map((element) => element.outerHTML.slice(0, 80)));
+  });
+
+  it("uses the current task elements, not the wrappers of the deprecated quiz package", function () {
+    assert.isNull(content().querySelector("webwriter-quiz, webwriter-task, webwriter-task-prompt"));
+    assert.isNotNull(content().querySelector('webwriter-text > p[slot="prompt"]'));
+  });
+
+  it("its data block is a configuration the widget accepts", function () {
+    const text = dataBlockOf(snippet).replace(/^<script[^>]*>/, "").replace(/<\/script>$/, "");
+    assert.doesNotThrow(() => parseConfigurationFile(text));
+  });
+
+  it("has one translation entry for each of its texts", function () {
+    const fragment = content();
+    const localization = fragment.querySelector("script.snippet-localization")!;
+    const translations = JSON.parse(localization.textContent!);
+    localization.remove();
+    // Keys are `<trimmed text>#<occurrence>`, as the editor applies them.
+    const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT);
+    const counts = new Map<string, number>();
+    const keys: string[] = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      const text = node.data.trim();
+      if (!text || node.parentElement?.closest("math, script")) continue;
+      const count = (counts.get(text) ?? 0) + 1;
+      counts.set(text, count);
+      keys.push(`${text}#${count}`);
+    }
+    assert.sameMembers(Object.keys(translations), keys);
   });
 });
 

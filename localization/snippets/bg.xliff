@@ -28,7 +28,7 @@
 <unit id="Genetics#1"><segment><source>Genetics</source><target>Генетика</target></segment></unit>
 <unit id="tab and its parent and children in the#1"><segment><source>tab and its parent and children in the</source><target>показва неговите алели, а разделът</target></segment></unit>
 <unit id="Ancestry#1"><segment><source>Ancestry</source><target>Произход</target></segment></unit>
-<unit id="tab. The charts below the island show the population, the available food and the share of each allele over time. With#1"><segment><source>tab. The charts below the island show the population, the available food and the share of each allele over time. With</source><target>показва неговия родител и потомци. Диаграмите под острова показват популацията, наличната храна и дела на всеки алел във времето. С бутона</target></segment></unit>
+<unit id="tab. The charts in the Graphs view show the population, the available food and the share of each allele over time. With#1"><segment><source>tab. The charts in the Graphs view show the population, the available food and the share of each allele over time. With</source><target>показва неговия родител и потомци. Диаграмите в изгледа „Графики“ показват популацията, наличната храна и дела на всеки алел във времето. С бутона</target></segment></unit>
 <unit id="New#1"><segment><source>New</source><target>Ново</target></segment></unit>
 <unit id="you can start a simulation with different settings.#1"><segment><source>you can start a simulation with different settings.</source><target>можете да стартирате симулация с други настройки.</target></segment></unit>
 <unit id="Tasks#1"><segment><source>Tasks</source><target>Задачи</target></segment></unit>

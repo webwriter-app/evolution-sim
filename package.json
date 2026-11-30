@@ -163,6 +163,7 @@
       "default": "./dist/widgets/webwriter-evolution-sim.*"
     },
     "./snippets/island-evolution.html": "./snippets/island-evolution.html",
+    "./schemas/*": "./schemas/*",
     "./icon": "./icon.svg",
     "./preview": "./assets/preview.mp4",
     "./preview/de": "./assets/preview-de.mp4",

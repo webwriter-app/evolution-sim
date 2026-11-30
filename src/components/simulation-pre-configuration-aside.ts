@@ -95,14 +95,20 @@ export class SimulationPreConfigurationAside extends LitElementWw {
     this.emitConfigurationChange(updatedConfiguration);
   }
 
+  // A missing graphs key counts as false, as in the run view; a toggle writes all five keys.
+  private graphOption(option: keyof GraphConfig) {
+    return Boolean(this.configuration.graphs?.[option]);
+  }
+
   toggleGraphOption(option: keyof SimulationConfiguration["graphs"]) {
+    const graphs = Object.fromEntries(
+      (Object.keys(DEFAULT_GRAPH_OPTIONS) as (keyof GraphConfig)[]).map(
+        (key) => [key, this.graphOption(key)],
+      ),
+    ) as unknown as GraphConfig;
     this.emitConfigurationChange({
       ...this.configuration,
-      graphs: {
-        ...DEFAULT_GRAPH_OPTIONS,
-        ...this.configuration.graphs,
-        [option]: !this.configuration.graphs?.[option],
-      },
+      graphs: { ...this.configuration.graphs, ...graphs, [option]: !graphs[option] },
     });
   }
 
@@ -310,40 +316,36 @@ export class SimulationPreConfigurationAside extends LitElementWw {
           <div class="config-container">
             <h4>${this.msg("Graphs")}</h4>
             <sl-switch
-              .checked="${this.configuration.graphs?.enabled ?? true}"
+              .checked="${this.graphOption("enabled")}"
               @input="${() => this.toggleGraphOption("enabled")}"
             >
               ${this.msg("Enabled")}
             </sl-switch>
             <sl-switch
-              .disabled="${!this.configuration.graphs?.enabled}"
-              .checked="${this.configuration.graphs?.showPopulationGraph ??
-              true}"
+              .disabled="${!this.graphOption("enabled")}"
+              .checked="${this.graphOption("showPopulationGraph")}"
               @input="${() => this.toggleGraphOption("showPopulationGraph")}"
             >
               ${this.msg("Show Population Graph")}
             </sl-switch>
             <sl-switch
-              .disabled="${!this.configuration.graphs?.enabled}"
-              .checked="${this.configuration.graphs
-                ?.showFoodAvailabilityGraph ?? true}"
+              .disabled="${!this.graphOption("enabled")}"
+              .checked="${this.graphOption("showFoodAvailabilityGraph")}"
               @input="${() =>
                 this.toggleGraphOption("showFoodAvailabilityGraph")}"
             >
               ${this.msg("Show Food Availability Graph")}
             </sl-switch>
             <sl-switch
-              .disabled="${!this.configuration.graphs?.enabled}"
-              .checked="${this.configuration.graphs?.showAlleleShareGraph ??
-              true}"
+              .disabled="${!this.graphOption("enabled")}"
+              .checked="${this.graphOption("showAlleleShareGraph")}"
               @input="${() => this.toggleGraphOption("showAlleleShareGraph")}"
             >
               ${this.msg("Show Allele Share Graph")}
             </sl-switch>
             <sl-switch
-              .disabled="${!this.configuration.graphs?.enabled}"
-              .checked="${this.configuration.graphs
-                ?.showAlleleHistoricShareGraph ?? true}"
+              .disabled="${!this.graphOption("enabled")}"
+              .checked="${this.graphOption("showAlleleHistoricShareGraph")}"
               @input="${() =>
                 this.toggleGraphOption("showAlleleHistoricShareGraph")}"
             >

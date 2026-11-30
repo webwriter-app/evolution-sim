@@ -30,44 +30,16 @@ import { createHistoryTable, historyTableToCsv } from "../model/history-table";
 import { parseConfigurationFile } from "../model/configuration-file";
 
 /**
- * Agent-based simulation of evolution: agents search for food, reproduce and
- * pass on mutating genes. The widget renders the simulated world, lets users
- * inspect individual agents and their ancestry, and charts the population and
- * gene distribution over time.
+ * Agent-based simulation of natural selection: creatures on a grid search for
+ * food, reproduce asexually and pass two mutating genes (vision range, energy
+ * capacity) to their children. Learners run, step and reset it, place or
+ * remove creatures and food, inspect a creature's genes and ancestry, and
+ * chart the population, food and allele shares. It has no attributes and no
+ * authored content: configure it only through its data block, and put the
+ * scenario and tasks around it as text and task widgets.
  *
- * ### Agent behavior
- *
- * An agent's behavior is determined by its phenotype. From the phenotype, the
- * agent's strategy, behaviors and actions are derived. The agent's strategy is
- * the top level of an agent's behavioral pyramid. It consists of a set of
- * states and transitions between those states. Each state holds a behavior,
- * which is executed each tick as long as the agent is in that state. The
- * transitions are based on the agent's inner and perceived external state. A
- * behavior is a composition of actions and simple logic, based on the agent's
- * inner and perceived external state. An action is the most basic unit of
- * behavior.
- *
- * ### Signals
- *
- * Other widgets in the document can read these through `signals`:
- * - `population` (number): the number of agents in the current tick.
- * - `history` (table `{columns, rows}`): one row per recorded tick with
- *   `tick`, `population`, `food_sources`, `available_food_sources` and the
- *   mean allele of each gene (`mean_vision_range`, `mean_energy_capacity`;
- *   an empty cell when nobody is alive). A chart can take it with `data-from`.
- *   The history starts again with every new or reset simulation.
- *
- * ### Import and export
- *
- * - Export `text/csv`: the history table above. It is a snapshot of the running
- *   simulation and is not stored in the document.
- * - Export and import `.json`: the configuration in the format of the data
- *   block (`{"configuration": {...}}`). Import checks the whole file and starts
- *   a new simulation with it; the file is rejected if values are out of range.
- *
- * @csspart simulation - The container with the simulation world.
- *
- * @fires {CustomEvent<SimulationConfiguration>} configuration-change - Fired when the configuration is changed in the options panel or when a new simulation is created. `detail` holds the new configuration.
+ * @data {schemas/configuration.schema.json} - The starting world, the mutation rate, the values learners may change, and the charts.
+ * @fires {CustomEvent<SimulationConfiguration>} configuration-change - Fired when the configuration is changed in the configuration dialog or when a new simulation is created with **New**. `detail` holds the new configuration.
  */
 @customElement("webwriter-evolution-sim")
 export class WebwriterEvolutionSim extends LitElementWw {
@@ -120,6 +92,21 @@ export class WebwriterEvolutionSim extends LitElementWw {
     }
   `;
 
+  static readonly signals = {
+    /** Number of creatures alive in the current tick; 0 before the simulation has started. Not stored in the document. */
+    population: { shape: "number", label: "Population" },
+    /**
+     * The run so far: one row for the start, each tick, and each creature or
+     * food source that a learner places or removes (with the same tick), in
+     * the columns `tick`, `population`, `food_sources`,
+     * `available_food_sources` (ready to eat), `mean_vision_range` and
+     * `mean_energy_capacity` (null while no creature is alive). It starts again
+     * with every new or reset simulation and is not stored in the document;
+     * the `text/csv` export holds the same table.
+     */
+    history: { shape: "table", label: "History" },
+  };
+
   static readonly convertFrom = { ".json": "importConfiguration" };
   static readonly convertTo = { "text/csv": "exportHistoryCsv", ".json": "exportConfiguration" };
 
@@ -147,6 +134,7 @@ export class WebwriterEvolutionSim extends LitElementWw {
   @provide({ context: simulationStoreContext })
   private accessor simulationStore = createSimulationStore();
 
+  /** The published signals, as `static signals` declares them. */
   readonly signals = {
     population: computed(() => this.simulationStore.currentActiveSimulationData.get()?.snapshot.agents.length ?? 0),
     history: computed(() => createHistoryTable(Array.from(this.simulationStore.simulationHistory))),
@@ -157,11 +145,18 @@ export class WebwriterEvolutionSim extends LitElementWw {
   @state()
   private accessor isNewSimulationDialogOpen = false;
 
+  /** Opens the configuration dialog, in editing mode only (the editor's "Configure simulation" action). */
   configureSimulation() {
     const dialog = this.renderRoot.querySelector<HTMLDialogElement>("#configuration");
     if (dialog && !dialog.open) dialog.showModal();
   }
 
+  /**
+   * Reads a `.json` file in the format of the data block
+   * (`{"configuration": {...}}`) and returns a function that stores it in the
+   * data block. Throws if the file is not a complete configuration with values
+   * in range.
+   */
   async importConfiguration(file: File) {
     let configuration: SimulationConfiguration;
     try {
@@ -172,6 +167,7 @@ export class WebwriterEvolutionSim extends LitElementWw {
     return () => this.saveConfiguration(configuration);
   }
 
+  /** Returns the current configuration as the file `evolution-simulation.json` (`{"configuration": {...}}`). */
   exportConfiguration() {
     return new File(
       [JSON.stringify({ configuration: this.simulationConfiguration }, null, 2)],
@@ -180,6 +176,7 @@ export class WebwriterEvolutionSim extends LitElementWw {
     );
   }
 
+  /** Returns the history table of the current simulation as the file `evolution-history.csv`. */
   exportHistoryCsv() {
     return new File(
       [historyTableToCsv(this.signals.history.get())],
@@ -190,8 +187,22 @@ export class WebwriterEvolutionSim extends LitElementWw {
 
   private get simulationConfiguration(): SimulationConfiguration {
     const { configuration } = this.#data.get();
-    return configuration?.initOptions && configuration?.graphs
-      ? configuration : DEFAULT_SIMULATION_CONFIGURATION;
+    if (!configuration?.initOptions || !configuration?.graphs) {
+      return DEFAULT_SIMULATION_CONFIGURATION;
+    }
+    // A required initOptions entry without a value takes its default, as an omitted mutationRate does.
+    const { initOptions } = configuration;
+    const defaults = DEFAULT_SIMULATION_CONFIGURATION.initOptions;
+    const required = ["seed", "worldSize", "initialAgentsAmount", "initialFoodSourcesAmount"] as const;
+    const missing = required.filter((key) => !hasValue(initOptions[key]?.value));
+    if (missing.length === 0) return configuration;
+    return {
+      ...configuration,
+      initOptions: {
+        ...initOptions,
+        ...Object.fromEntries(missing.map((key) => [key, defaults[key]])),
+      },
+    };
   }
 
   private saveConfiguration(configuration: SimulationConfiguration) {
