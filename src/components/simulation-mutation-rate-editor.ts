@@ -34,14 +34,32 @@ export class SimulationMutationRateEditor extends LitElementWw {
       align-items: center;
     }
 
-    label {
-      color: var(--sl-color-neutral-700, #374151);
-      font-size: var(--sl-font-size-small, 0.875rem);
-      white-space: nowrap;
+    sl-input::part(form-control) {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: var(--sl-spacing-x-small);
     }
 
-    sl-input {
-      width: 5.5rem;
+    sl-input::part(form-control-label) {
+      margin: 0;
+      color: var(--sl-color-neutral-700, #374151);
+      font-size: var(--sl-font-size-small, 0.875rem);
+      overflow-wrap: anywhere;
+    }
+
+    sl-input::part(form-control-input) {
+      inline-size: 5.5rem;
+      max-inline-size: 100%;
+    }
+
+    sl-range::part(form-control-label) {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
     sl-range {
@@ -60,11 +78,10 @@ export class SimulationMutationRateEditor extends LitElementWw {
 
     return html`
       <div id="mutation-rate-editor">
-        <label for="mutation-rate-input">${this.msg("Mutation Rate")}</label>
         <sl-input
           id="mutation-rate-input"
           size="small"
-          aria-label=${this.msg("Mutation Rate")}
+          label=${this.msg("Mutation Rate")}
           type="number"
           min="0"
           max="1"
@@ -76,7 +93,7 @@ export class SimulationMutationRateEditor extends LitElementWw {
           )}
         ></sl-input>
         <sl-range
-          aria-label=${this.msg("Mutation Rate")}
+          label=${this.msg("Mutation Rate")}
           min="0"
           max="1"
           step="0.01"

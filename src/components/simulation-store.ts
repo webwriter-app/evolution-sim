@@ -33,24 +33,15 @@ type SimulationStatus =
 
 const DEFAULT_TICK_INTERVAL = 100;
 
-let simulationWorkerUrl: string | null = null;
-
-function getSimulationWorkerUrl() {
-  simulationWorkerUrl ??= URL.createObjectURL(
-    new Blob([SimulationWorkerRaw], {
-      type: "application/javascript",
-    }),
-  );
-
-  return simulationWorkerUrl;
-}
-
 function createSimulationWorker() {
-  const worker = new Worker(getSimulationWorkerUrl(), {
-    type: "module",
-  });
-
-  return { worker, runner: Comlink.wrap<SimulationRunner>(worker) };
+  const url = URL.createObjectURL(new Blob([SimulationWorkerRaw], { type: "application/javascript" }));
+  try {
+    const worker = new Worker(url, { type: "module" });
+    return { worker, runner: Comlink.wrap<SimulationRunner>(worker), url };
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
 }
 
 export function createSimulationStore() {
@@ -344,9 +335,14 @@ export function createSimulationStore() {
       return;
     }
 
-    workerInstance.runner[Comlink.releaseProxy]();
-    workerInstance.worker.terminate();
+    const { runner, worker, url } = workerInstance;
     workerInstance = null;
+    try {
+      runner[Comlink.releaseProxy]();
+    } finally {
+      worker.terminate();
+      URL.revokeObjectURL(url);
+    }
 
     simulationMetadata.set(null);
     currentSnapshot.set(null);

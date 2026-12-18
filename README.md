@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Evolution Sim (`@webwriter/evolution-sim@2.2.0`)
-[License: MIT](LICENSE) · Version 2.2.0 · `npm install @webwriter/evolution-sim`
+# Evolution Sim (`@webwriter/evolution-sim@2.3.0`)
+[License: MIT](LICENSE) · Version 2.3.0 · `npm install @webwriter/evolution-sim`
 
 Explore evolution and natural selection through interactive simulations.
 <!-- webwriter:metadata:end -->
@@ -246,19 +246,16 @@ scenario and tasks around it as text and task widgets.
 - `population` (number): Number of creatures alive in the current tick; 0 before the simulation has started. Not stored in the document.
 - `history` (table): The run so far: one row for the start, each tick, and each creature or food source that a learner places or removes (with the same tick), in the columns `tick`, `population`, `food_sources`, `available_food_sources` (ready to eat), `mean_vision_range` and `mean_energy_capacity` (null while no creature is alive). It starts again with every new or reset simulation and is not stored in the document; the `text/csv` export holds the same table.
 
-**Properties:**
-- `signals`: The published signals, as `static signals` declares them.
-
 **Events:**
 - `configuration-change`: Fired when the configuration is changed in the configuration dialog or when a new simulation is created with **New**. `detail` holds the new configuration.
 
 **Methods:**
 - `configureSimulation()`: Opens the configuration dialog, in editing mode only (the editor's "Configure simulation" action).
-- `importConfiguration(file)`: Reads a `.json` file in the format of the data block (`{"configuration": {...}}`) and returns a function that stores it in the data block. Throws if the file is not a complete configuration with values in range.
+- `importConfiguration([file])`: Reads a `.json` file in the format of the data block (`{"configuration": {...}}`) and returns a function that stores it in the data block. Throws if the file is not a complete configuration with values in range.
 - `exportConfiguration()`: Returns the current configuration as the file `evolution-simulation.json` (`{"configuration": {...}}`).
 - `exportHistoryCsv()`: Returns the history table of the current simulation as the file `evolution-history.csv`.
 
-**Editing config:** `importFormats: .json` · `exportFormats: text/csv, .json` · `label: Evolution Sim`
+**Editing config:** `label: Evolution Sim`
 
 ## Examples
 Markup from the package's snippets: the most complete example of each widget variant, and one from each snippet. `…` marks a data URL shortened to its media type. Copy the structure and attribute encoding, then replace the content.
@@ -279,4 +276,4 @@ Examples and templates that WebWriter inserts as they are: Island Evolution (`@w
 <!-- webwriter:reference:end -->
 
 ---
-*Generated with @webwriter/build@1.16.0*
+*Generated with @webwriter/build@2.0.0*

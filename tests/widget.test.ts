@@ -285,8 +285,9 @@ describe("<webwriter-evolution-sim>", function () {
     const dataText = () => dataBlock().textContent;
 
     it("signals publish the population and the history table", async function () {
-      const { population, history } = widget.signals;
-      assert.strictEqual(widget.signals.population, population, "signal instances are stable");
+      const population = widget.signals.population.signal;
+      const history = widget.signals.history.signal;
+      assert.strictEqual(widget.signals.population.signal, population, "signal instances are stable");
       assert.equal(population.get(), store().currentActiveSimulationData.get().snapshot.agents.length);
       const table = history.get();
       assert.deepEqual(table.columns.slice(0, 4), ["tick", "population", "food_sources", "available_food_sources"]);
@@ -299,11 +300,11 @@ describe("<webwriter-evolution-sim>", function () {
       assert.equal(history.get().rows.at(-1)[0], store().currentActiveSimulationData.get().snapshot.tick);
     });
 
-    it("static signals declare every published signal with the shape of its value", function () {
-      const declared: Record<string, { shape: string }> = widget.constructor.signals;
-      assert.sameMembers(Object.keys(declared), Object.keys(widget.signals));
-      for (const [name, { shape }] of Object.entries(declared)) {
-        assert.isTrue(hasShape(shape, widget.signals[name].get()), `${name} is a ${shape}`);
+    it("publishes values matching their declared shapes", function () {
+      const signals: Record<string, { shape: string; signal: { get(): unknown } }> = widget.signals;
+      assert.hasAllKeys(signals, ["population", "history"]);
+      for (const [name, { shape, signal }] of Object.entries(signals)) {
+        assert.isTrue(hasShape(shape, signal.get()), `${name} is a ${shape}`);
       }
     });
 
@@ -313,13 +314,13 @@ describe("<webwriter-evolution-sim>", function () {
       assert.equal(exported.type, "text/csv");
       assert.match(exported.name, /\.csv$/);
       const lines = (await exported.text()).trimEnd().split("\r\n");
-      assert.equal(lines[0], widget.signals.history.get().columns.join(","));
+      assert.equal(lines[0], widget.signals.history.signal.get().columns.join(","));
       assert.equal(lines.length, store().simulationHistory.length + 1);
     });
 
     it("imports a configuration file only when the apply function runs", async function () {
       const before = dataText();
-      const apply = await widget.importConfiguration(file(JSON.stringify(configurationFixture)));
+      const apply = await widget.importConfiguration([file(JSON.stringify(configurationFixture))]);
       assert.equal(dataText(), before, "nothing changed before apply");
       apply();
       await until("new world", () => store().currentActiveSimulationData.get().metadata.worldSize.x === 20);
@@ -334,7 +335,7 @@ describe("<webwriter-evolution-sim>", function () {
       for (const text of ["not json", "[]", "{}", JSON.stringify(broken)]) {
         let message = "";
         try {
-          await widget.importConfiguration(file(text));
+          await widget.importConfiguration([file(text)]);
         } catch (error: any) {
           message = error.message;
         }
@@ -348,9 +349,9 @@ describe("<webwriter-evolution-sim>", function () {
       assert.equal(exported.type, "application/json");
       const original = JSON.parse(await exported.text());
       const next = JSON.parse(JSON.stringify(configurationFixture));
-      (await widget.importConfiguration(file(JSON.stringify(next))))();
+      (await widget.importConfiguration([file(JSON.stringify(next))]))();
       await until("imported", () => runView().configuration.initOptions.seed.value === "imported");
-      (await widget.importConfiguration(exported))();
+      (await widget.importConfiguration([exported]))();
       await until("restored", () => runView().configuration.initOptions.seed.value === original.configuration.initOptions.seed.value);
       assert.deepEqual(JSON.parse(await widget.exportConfiguration().text()), original);
     });
@@ -362,7 +363,7 @@ describe("<webwriter-evolution-sim>", function () {
       widget.setAttribute("lang", "de");
       await until("German reset button", () => buttonLabelled("Zurücksetzen"));
       assert.equal(widget.getAttribute("lang"), "de", "lang attribute stays as authored");
-      assert.notEqual(widget.actions.configureSimulation.label._, "Configure simulation", "action label translated");
+      assert.notEqual(widget.options.configureSimulation.label._, "Configure simulation", "action label translated");
       widget.setAttribute("lang", "fr");
       await until("French reset button", () => buttonLabelled("Réinitialiser") || buttonLabelled("Réinitialisation") || buttonLabelled("Reset") === undefined);
       widget.setAttribute("lang", "xx-unknown");
@@ -381,6 +382,22 @@ describe("<webwriter-evolution-sim>", function () {
       await until("charts", () => wrappers().length >= 2);
       const population = byLabel("Population development"), food = byLabel("Food availability");
       assert.equal(population.chartOptions.scales.y.title.text, "Agents");
+      population.chartData = {datasets: [{label: "Population", data: [{x: 4, y: 21}, {x: 5, y: 24}]}]};
+      await population.updateComplete;
+      const table = () => population.shadowRoot.querySelector(".chart-values table");
+      assert.equal(table().caption.textContent, "Population development");
+      assert.equal(table().tHead.rows[0].cells[0].textContent, "Tick");
+      assert.equal(table().tBodies[0].rows[1].cells[1].textContent, "24");
+      population.chart.setDatasetVisibility(0, false);
+      population.chart.update("none");
+      assert.isNull(table());
+      population.chart.setDatasetVisibility(0, true);
+      population.chart.update("none");
+      assert.isNotNull(table());
+      const firstOptions = population.chartOptions;
+      population.style.color = "rgb(170, 190, 210)";
+      widget.ownerDocument.dispatchEvent(new Event("ww-themechange"));
+      await until("theme refresh", () => population.chartOptions !== firstOptions && population.chart?.options.color === "rgb(170, 190, 210)");
       widget.setAttribute("lang", "de");
       await until("German axis", () => population.chartOptions.scales.y.title.text === "Agenten");
       assert.equal(food.chartData.datasets[0].label, "Verfügbare Nahrung");
