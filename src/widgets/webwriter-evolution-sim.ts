@@ -1,12 +1,12 @@
+import { checkFileSize } from "@webwriter/widget/messages/shared";
 import { LitElementWw, computed } from "@webwriter/lit";
 import { jsonData } from "@webwriter/lit/data";
 import { localizer } from "@webwriter/lit/localize";
 import { Permissions } from "@webwriter/lit/permissions";
 import { css, nothing } from "lit";
-import type { MsgFn } from "@lit/localize";
 // @ts-ignore The Lit localization CLI emits the locale index as JavaScript.
 import { sourceLocale, targetLocales } from "../../localization/generated/locale-codes.js";
-import "@shoelace-style/shoelace/dist/themes/light.css";
+import "@webwriter/lit/shoelace.css";
 import { customElement, state } from "lit/decorators.js";
 import { SimulationRunView } from "../components/simulation-run-view";
 import { SimulationCreationDialog } from "../components/simulation-creation-dialog";
@@ -92,29 +92,18 @@ export class WebwriterEvolutionSim extends LitElementWw {
     }
   `;
 
-  static readonly signals = {
-    /** Number of creatures alive in the current tick; 0 before the simulation has started. Not stored in the document. */
-    population: { shape: "number", label: "Population" },
-    /**
-     * The run so far: one row for the start, each tick, and each creature or
-     * food source that a learner places or removes (with the same tick), in
-     * the columns `tick`, `population`, `food_sources`,
-     * `available_food_sources` (ready to eat), `mean_vision_range` and
-     * `mean_energy_capacity` (null while no creature is alive). It starts again
-     * with every new or reset simulation and is not stored in the document;
-     * the `text/csv` export holds the same table.
-     */
-    history: { shape: "table", label: "History" },
-  };
 
-  static readonly convertFrom = { ".json": "importConfiguration" };
-  static readonly convertTo = { "text/csv": "exportHistoryCsv", ".json": "exportConfiguration" };
-
-  static readonly actions = {
-    configureSimulation: {
-      label: (widget: { msg: MsgFn }) => widget.msg("Configure simulation"),
-    },
-  };
+  get options() {
+    return {
+      importConfiguration: { type: "file" as const, accept: ".json", label: { _: "Import JSON", de: "JSON importieren" } },
+      exportHistoryCsv: { type: "button" as const, label: { _: "Export CSV", de: "CSV exportieren" } },
+      exportConfiguration: { type: "button" as const, label: { _: "Export JSON", de: "JSON exportieren" } },
+      configureSimulation: {
+        type: "button" as const,
+        label: this.msg("Configure simulation"),
+      },
+    };
+  }
 
   // The labels of the actions are computed with `msg`, so the editor reads them again after a language change.
   protected override readonly localize = localizer(this, {
@@ -134,10 +123,19 @@ export class WebwriterEvolutionSim extends LitElementWw {
   @provide({ context: simulationStoreContext })
   private accessor simulationStore = createSimulationStore();
 
-  /** The published signals, as `static signals` declares them. */
   readonly signals = {
-    population: computed(() => this.simulationStore.currentActiveSimulationData.get()?.snapshot.agents.length ?? 0),
-    history: computed(() => createHistoryTable(Array.from(this.simulationStore.simulationHistory))),
+    /** Number of creatures alive in the current tick; 0 before the simulation has started. Not stored in the document. */
+    population: { signal: computed(() => this.simulationStore.currentActiveSimulationData.get()?.snapshot.agents.length ?? 0), shape: "number", label: "Population" },
+    /**
+     * The run so far: one row for the start, each tick, and each creature or
+     * food source that a learner places or removes (with the same tick), in
+     * the columns `tick`, `population`, `food_sources`,
+     * `available_food_sources` (ready to eat), `mean_vision_range` and
+     * `mean_energy_capacity` (null while no creature is alive). It starts again
+     * with every new or reset simulation and is not stored in the document;
+     * the `text/csv` export holds the same table.
+     */
+    history: { signal: computed(() => createHistoryTable(Array.from(this.simulationStore.simulationHistory))), shape: "table", label: "History" },
   };
 
   private lastInitializedInitOptions: SimulationInitOptions | null = null;
@@ -157,7 +155,8 @@ export class WebwriterEvolutionSim extends LitElementWw {
    * data block. Throws if the file is not a complete configuration with values
    * in range.
    */
-  async importConfiguration(file: File) {
+  async importConfiguration([file]: File[]) {
+    await checkFileSize(this, file);
     let configuration: SimulationConfiguration;
     try {
       configuration = parseConfigurationFile(await file.text());
@@ -179,7 +178,7 @@ export class WebwriterEvolutionSim extends LitElementWw {
   /** Returns the history table of the current simulation as the file `evolution-history.csv`. */
   exportHistoryCsv() {
     return new File(
-      [historyTableToCsv(this.signals.history.get())],
+      [historyTableToCsv(this.signals.history.signal.get())],
       "evolution-history.csv",
       { type: "text/csv" },
     );

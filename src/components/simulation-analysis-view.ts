@@ -157,11 +157,26 @@ export const DEFAULT_GRAPH_OPTIONS = {
 };
 
 export class SimulationAnalysisView extends LitElementWw {
-  private readonly messageRevision = signal(0);
+  private readonly chartRevision = signal(0);
   protected readonly msg = widgetMsg(this);
   private chartTexts = "";
 
-  /** The chart computeds cache their texts, so a changed language has to invalidate them. */
+  private readonly refreshCharts = () => {
+    this.chartRevision.set(this.chartRevision.get() + 1);
+  };
+
+  connectedCallback() {
+    super.connectedCallback();
+    this.ownerDocument.addEventListener("ww-themechange", this.refreshCharts);
+    if (this.hasUpdated) this.refreshCharts();
+  }
+
+  disconnectedCallback() {
+    this.ownerDocument.removeEventListener("ww-themechange", this.refreshCharts);
+    super.disconnectedCallback();
+  }
+
+  /** The chart computeds cache text and palette values until the language or theme changes. */
   protected override willUpdate() {
     const texts = [
       this.msg("Tick"),
@@ -175,7 +190,7 @@ export class SimulationAnalysisView extends LitElementWw {
     ].join("\0");
     if (texts !== this.chartTexts) {
       this.chartTexts = texts;
-      this.messageRevision.set(this.messageRevision.get() + 1);
+      this.refreshCharts();
     }
   }
   @property({ attribute: false })
@@ -198,7 +213,7 @@ export class SimulationAnalysisView extends LitElementWw {
   );
 
   private readonly chartOptions = computed(() => {
-    this.messageRevision.get();
+    this.chartRevision.get();
 
     return {
       population: createPopulationChartOptions(this.msg),
@@ -209,7 +224,7 @@ export class SimulationAnalysisView extends LitElementWw {
   });
 
   private readonly populationChartData = computed<ChartData>(() => {
-    this.messageRevision.get();
+    this.chartRevision.get();
 
     return {
       datasets: [
@@ -227,7 +242,7 @@ export class SimulationAnalysisView extends LitElementWw {
   });
 
   private readonly foodAvailabilityChartData = computed<ChartData>(() => {
-    this.messageRevision.get();
+    this.chartRevision.get();
 
     return {
       datasets: [
@@ -245,7 +260,7 @@ export class SimulationAnalysisView extends LitElementWw {
   });
 
   private readonly alleleHistoryChartData = computed<ChartData>(() => {
-    this.messageRevision.get();
+    this.chartRevision.get();
 
     return {
       datasets: createAlleleShareOverTimeSeries({
@@ -264,7 +279,7 @@ export class SimulationAnalysisView extends LitElementWw {
   });
 
   private readonly currentDistributionChartData = computed<ChartData>(() => {
-    this.messageRevision.get();
+    this.chartRevision.get();
 
     const snapshot =
       this.simulationStore.currentActiveSimulationData.get()?.snapshot ?? null;

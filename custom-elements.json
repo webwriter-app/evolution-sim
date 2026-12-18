@@ -23,33 +23,8 @@
             },
             {
               "kind": "field",
-              "name": "convertFrom",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "readonly": true,
-              "default": "{ \".json\": \"importConfiguration\" }"
-            },
-            {
-              "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "readonly": true,
-              "default": "{ \"text/csv\": \"exportHistoryCsv\", \".json\": \"exportConfiguration\" }"
-            },
-            {
-              "kind": "field",
-              "name": "actions",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "readonly": true,
-              "default": "{ configureSimulation: { label: (widget: { msg: MsgFn }) => widget.msg(\"Configure simulation\"), }, }"
+              "name": "options",
+              "readonly": true
             },
             {
               "kind": "field",
@@ -64,16 +39,6 @@
               "readonly": true
             },
             {
-              "kind": "field",
-              "name": "signals",
-              "type": {
-                "text": "object"
-              },
-              "readonly": true,
-              "default": "{ population: computed(() => this.simulationStore.currentActiveSimulationData.get()?.snapshot.agents.length ?? 0), history: computed(() => createHistoryTable(Array.from(this.simulationStore.simulationHistory))), }",
-              "description": "The published signals, as `static signals` declares them."
-            },
-            {
               "kind": "method",
               "name": "configureSimulation",
               "description": "Opens the configuration dialog, in editing mode only (the editor's \"Configure simulation\" action)."
@@ -83,9 +48,9 @@
               "name": "importConfiguration",
               "parameters": [
                 {
-                  "name": "file",
+                  "name": "[file]",
                   "type": {
-                    "text": "File"
+                    "text": "File[]"
                   }
                 }
               ],

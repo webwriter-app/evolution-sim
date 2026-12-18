@@ -678,11 +678,14 @@ export class SimulationStateRender extends LitElementWw {
     }
   }
 
+  private hostWindow?: Window | null;
+
   connectedCallback() {
     super.connectedCallback();
+    this.hostWindow = this.ownerDocument.defaultView;
 
-    window.addEventListener("keydown", this.handleKeyDown);
-    window.addEventListener("beforeprint", this.capturePrintImage);
+    this.hostWindow?.addEventListener("keydown", this.handleKeyDown);
+    this.hostWindow?.addEventListener("beforeprint", this.capturePrintImage);
 
     // The shadow DOM survives a move in the document; only the app and the watchers were torn down.
     if (this.hasUpdated) void this.start();
@@ -736,8 +739,9 @@ export class SimulationStateRender extends LitElementWw {
     this.unwatch = null;
     this.unwatchSelection?.();
     this.unwatchSelection = null;
-    window.removeEventListener("keydown", this.handleKeyDown);
-    window.removeEventListener("beforeprint", this.capturePrintImage);
+    this.hostWindow?.removeEventListener("keydown", this.handleKeyDown);
+    this.hostWindow?.removeEventListener("beforeprint", this.capturePrintImage);
+    this.hostWindow = null;
     window.clearTimeout(this.printImageTimer);
   }
 }
